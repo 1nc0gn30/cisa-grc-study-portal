@@ -1,36 +1,50 @@
 # CISA GRC Study Portal
 
-An open-access, browser-based CISA & GRC exam preparation workstation built with React, TypeScript, and Tailwind CSS. Every simulator mode, flashcard deck, 30-day study module, and GRC calculator runs 100% client-side with `localStorage` persistence—zero paywalls, zero sign-ups, and zero telemetry.
+Client-side CISA and GRC exam study portal in React and TypeScript with flashcards, simulators, and calculators.
 
-- **Live Portal**: https://cisa-grc-study-portal.nealfrazier.tech/
-- **Repository**: https://github.com/1nc0gn30/cisa-grc-study-portal
+## What It Does
 
-## What It Includes
+- **Pass-Plan Dashboard:** Tracks a Readiness Index, an unofficial CISA 200–800 scaled score estimate (450 pass threshold), domain-weighted accuracy gaps, and one-click weak-domain drills.
+- **Weighted Exam Simulator (135+ Questions):** Mirrors official CISA 5-domain weighting (`D1 21%`, `D2 17%`, `D3 12%`, `D4 23%`, `D5 27%`) across Exam Mode and Study Mode, with question flagging (`F`), timers, and keyboard navigation (`1–4`, `Enter`/`→`, `←`).
+- **Adaptive Flashcards:** Filters cards by domain or Review Queue Only with keyboard controls (`Space` to flip, `←`/`→` to navigate, `M` mastered, `R` needs review).
+- **30-Day CISA Master Plan & GRC Tools:** Provides 30 daily modules (four persisted 15-minute blocks per day) alongside an inherent vs. residual risk calculator, study-hour allocator, and control type classifier.
+- **Local Backup & Optional BYOK AI:** Persists data in `localStorage` with JSON backup export/import, `.md` Weak-Area Action Sheet download, and optional OpenAI, Gemini (`@google/genai`), or local Ollama assistance.
 
-- **Pass-Plan Dashboard**: Tracks Readiness Index, unofficial CISA 200–800 scaled score estimate (450 pass mark), weighted 5-domain accuracy gaps, and one-click weak-domain drills.
-- **Weighted Exam Simulator (135+ Questions)**:
-  - Official CISA 5-domain weighting (`D1 21%`, `D2 17%`, `D3 12%`, `D4 23%`, `D5 27%`), plus **Weak-Domain Drill** and single-domain targeting.
-  - **Exam Mode** (ISACA simulation) and **Study Mode** (instant distractor rationale).
-  - Standard elapsed timer or per-question countdown timer, question flagging (`F`), and full keyboard shortcuts (`1–4` answer, `Enter` / `→` next, `←` previous).
-- **Adaptive Flashcards**: Filter by domain or **Review Queue Only**, with keyboard controls (`Space` flip, `←`/`→` navigate, `M` mastered, `R` needs review).
-- **30-Day CISA Master Plan**: 30 daily modules with real-world examples, deep explanations, and four persisted 15-minute learning blocks per day.
-- **GRC Decision Tools**: Inherent vs. residual risk calculator, exam date study-hour allocator, and control type rapid classifier.
-- **Local-First Backup & Study Notes**: Export/import progress JSON backups and download a structured Weak-Area Action Sheet (`.md`) or print your study summary.
-- **Optional BYOK AI Study Assistant**: Bring your own OpenAI, Gemini, or local Ollama endpoint directly from the browser.
+## Tech Stack & Structure
 
-## Local Development & Verification
+- **Frontend:** React 19, TypeScript 5.8, Vite 6, Tailwind CSS 4 (`@tailwindcss/vite`), `lucide-react`, `motion`
+- **Optional AI / Tooling:** `@google/genai`, `dotenv`, `express`, `tsx`
+- **Hosting:** Static SPA build (`dist/`) configured via `netlify.toml` and `public/_redirects`
+
+| Path | Purpose |
+| :--- | :--- |
+| `src/App.tsx` | Main study portal UI, exam/flashcard modes, and GRC calculators |
+| `src/lib/cisaEngine.ts` | Client-side scoring, domain weighting, risk, and study-plan logic |
+| `src/main.tsx` | React entry point |
+| `public/` | SVG logos, OpenGraph images, `robots.txt`, `sitemap.xml`, and `_redirects` |
+| `tests/cisaEngine.test.ts` | Unit tests for the CISA scoring and study engine |
+| `tests/guardrail.test.mjs` | Production SEO/AEO and markup guardrail verification |
+
+## Quickstart
 
 ```bash
+git clone https://github.com/1nc0gn30/cisa-grc-study-portal.git
+cd cisa-grc-study-portal
 npm install
-npm run dev      # Start Vite dev server on :3000
-npm run lint     # TypeScript type-check (tsc --noEmit)
-npm run build    # Production bundle in dist/
-npm test         # Run engine unit tests + production SEO/AEO guardrail checks
+npm run dev
 ```
 
-## Attribution & Support
+The Vite dev server runs on `http://localhost:3000`.
 
-Engineered by **Neal Frazier Tech** ([@1nc0gn30](https://github.com/1nc0gn30)) • [NullAI Platform](https://nullai.tech)
+### Verification & Build
 
-- Free & open-access under community support: [Buy Us a Coffee](https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X)
-- Solana Tip: `GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK`
+```bash
+npm run lint    # TypeScript type-check (tsc --noEmit)
+npm test        # Run cisaEngine.test.ts and guardrail.test.mjs
+npm run build   # Build production bundle into dist/
+npm run preview # Preview the production bundle locally
+```
+
+---
+
+Engineered by Neal Frazier Tech ([@1nc0gn30](https://github.com/1nc0gn30)) • [NullAI Platform](https://nullai.tech)

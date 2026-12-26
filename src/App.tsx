@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   Award,
@@ -65,9 +65,27 @@ import {
 } from './lib/cisaEngine';
 import { computeExamCountdownSeconds } from './lib/grcCrosswalk';
 import { DomainReadinessRadar } from './components/DomainReadinessRadar';
-import { EvidenceMapPanel } from './components/EvidenceMapPanel';
-import { GrcCrosswalkPanel } from './components/GrcCrosswalkPanel';
-import { RiskRegisterPanel } from './components/RiskRegisterPanel';
+const EvidenceMapPanel = lazy(() =>
+  import('./components/EvidenceMapPanel').then((m) => ({ default: m.EvidenceMapPanel }))
+);
+const GrcCrosswalkPanel = lazy(() =>
+  import('./components/GrcCrosswalkPanel').then((m) => ({ default: m.GrcCrosswalkPanel }))
+);
+const RiskRegisterPanel = lazy(() =>
+  import('./components/RiskRegisterPanel').then((m) => ({ default: m.RiskRegisterPanel }))
+);
+
+const LEARNING_NETWORK = [
+  { label: 'C in 30 Days', href: 'https://c-in-30.nealfrazier.tech' },
+  { label: 'AI Mastery', href: 'https://ai-mastery.nealfrazier.tech' },
+  { label: 'Python 30', href: 'https://python-30.nealfrazier.tech' },
+  { label: 'Python Math', href: 'https://python-math.nealfrazier.tech' },
+  { label: 'Linux 30', href: 'https://30-days-linux-fundamentals.nealfrazier.tech' },
+  { label: 'PowerShell 30', href: 'https://learn-powershell-in-30-days.nealfrazier.tech' },
+  { label: 'JS Mastery', href: 'https://js-mastery-zero-to-hero.nealfrazier.tech' },
+  { label: 'CISA & GRC', href: 'https://cisa-grc-study-portal.nealfrazier.tech', current: true },
+  { label: 'Stripe Mastery', href: 'https://stripe-mastery-hub.nealfrazier.tech' },
+];
 
 const STRIPE_COFFEE_URL = 'https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X';
 const SOLANA_TIP_ADDRESS = 'GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK';
@@ -2857,7 +2875,7 @@ function SliderRow({
         onChange={(e) => setValue(Number(e.target.value))}
         className="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-emerald-400"
       />
-      <div className="flex justify-between text-xs text-slate-500 mt-1">
+      <div className="flex justify-between text-xs text-slate-400 mt-1">
         <span>{left}</span>
         <span>{right}</span>
       </div>
@@ -2888,7 +2906,7 @@ function PortalFooter() {
               href="https://github.com/1nc0gn30/cisa-grc-study-portal"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-emerald-300 hover:underline"
+              className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200"
             >
               @1nc0gn30
             </a>
@@ -2897,12 +2915,12 @@ function PortalFooter() {
               href="https://nullai.tech"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-emerald-300 hover:underline"
+              className="text-emerald-300 underline underline-offset-2 hover:text-emerald-200"
             >
               NullAI Platform
             </a>
           </p>
-          <p className="text-slate-500">
+          <p className="text-slate-400">
             100% free, open-access study utility. Progress stays locally in your browser.
           </p>
         </div>
@@ -2938,6 +2956,27 @@ function PortalFooter() {
           </div>
         </div>
       </div>
+      <nav aria-label="Free 30-Day Learning Network" className="pt-4 border-t border-slate-800 space-y-2">
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-slate-400">
+          Free 30-Day Learning Network
+        </p>
+        <div className="flex flex-wrap gap-x-3 gap-y-2">
+          {LEARNING_NETWORK.map((course) => (
+            <a
+              key={course.href}
+              href={course.href}
+              aria-current={course.current ? 'page' : undefined}
+              className={`inline-flex items-center min-h-[32px] px-1.5 py-1 underline underline-offset-2 transition-colors ${
+                course.current
+                  ? 'text-emerald-300 font-semibold'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              {course.label}
+            </a>
+          ))}
+        </div>
+      </nav>
     </footer>
   );
 }
@@ -3114,7 +3153,7 @@ export default function App() {
           <button
             onClick={() => setActiveTab('dashboard')}
             className="min-h-[44px] flex items-center gap-2 text-left rounded-lg px-1"
-            aria-label="Go to home dashboard"
+            aria-label="CISA Pass Lab — Go to home dashboard"
           >
             <ShieldCheck className="w-6 h-6 text-emerald-400" aria-hidden="true" />
             <span className="font-bold">CISA Pass Lab</span>
@@ -3188,9 +3227,21 @@ export default function App() {
                 onExportMarkdown={handleExportMarkdown}
               />
             )}
-            {activeTab === 'crosswalk' && <GrcCrosswalkPanel />}
-            {activeTab === 'evidence' && <EvidenceMapPanel />}
-            {activeTab === 'riskregister' && <RiskRegisterPanel />}
+            {activeTab === 'crosswalk' && (
+              <Suspense fallback={<div className="p-6 text-sm text-slate-400">Loading GRC Crosswalk…</div>}>
+                <GrcCrosswalkPanel />
+              </Suspense>
+            )}
+            {activeTab === 'evidence' && (
+              <Suspense fallback={<div className="p-6 text-sm text-slate-400">Loading Evidence Mapper…</div>}>
+                <EvidenceMapPanel />
+              </Suspense>
+            )}
+            {activeTab === 'riskregister' && (
+              <Suspense fallback={<div className="p-6 text-sm text-slate-400">Loading Risk Register…</div>}>
+                <RiskRegisterPanel />
+              </Suspense>
+            )}
             {activeTab === 'tools' && <GrcTools />}
             {activeTab === 'ai' && <AiStudyAssistant />}
             <PortalFooter />

@@ -18,6 +18,25 @@ import {
   type QuizAttempt,
   type QuizQuestion,
 } from '../src/lib/cisaEngine.ts';
+import {
+  GRC_CROSSWALK_ROWS,
+  buildCrosswalkMarkdown,
+  computeExamCountdownSeconds,
+} from '../src/lib/grcCrosswalk.ts';
+import {
+  DEFAULT_RISK_REGISTER,
+  RISK_REGISTER_STORAGE_KEY,
+  buildRiskRegisterMarkdown,
+  loadRiskRegister,
+  saveRiskRegister,
+  scoreRiskEntry,
+} from '../src/lib/riskRegister.ts';
+import {
+  EVIDENCE_CONTROLS,
+  buildAuditWorkpaperMarkdown,
+  computeEvidenceSummary,
+  createDefaultEvidenceState,
+} from '../src/lib/evidenceMapper.ts';
 
 function makeBank(): QuizQuestion[] {
   const bank: QuizQuestion[] = [];
@@ -226,4 +245,89 @@ test('buildWeakAreaMarkdown produces structured study sheet with missed question
   assert.match(md, /CISA GRC Study Portal/);
   assert.match(md, /Domain 5: Protection of Information Assets/);
   assert.match(md, /12 hours/);
+});
+
+test('GRC crosswalk covers all 5 CISA domains with NIST CSF 2.0, ISO 27001, SOC 2 mappings', () => {
+  const domainsCovered = new Set(GRC_CROSSWALK_ROWS.map((r) => r.cisaDomain));
+  assert.deepEqual([...domainsCovered].sort(), [1, 2, 3, 4, 5]);
+  for (const row of GRC_CROSSWALK_ROWS) {
+    assert.ok(row.nistCsf2.length > 4);
+    assert.ok(row.iso27001.length > 4);
+    assert.ok(row.soc2.length > 3);
+    assert.ok(row.auditEvidence.length > 10);
+  }
+  const md = buildCrosswalkMarkdown(GRC_CROSSWALK_ROWS);
+  assert.match(md, /NIST CSF 2\.0/);
+  assert.match(md, /ISO\/IEC 27001:2022/);
+  assert.match(md, /SOC 2 TSC/);
+});
+
+test('computeExamCountdownSeconds honors ISACA official pace and fixed presets', () => {
+  assert.equal(computeExamCountdownSeconds(20, 'official'), 1920);
+  assert.equal(computeExamCountdownSeconds(150, 'official'), 14400);
+  assert.equal(computeExamCountdownSeconds(20, '15m'), 900);
+  assert.equal(computeExamCountdownSeconds(20, '30m'), 1800);
+  assert.equal(computeExamCountdownSeconds(20, '60m'), 3600);
+});
+
+test('riskRegister computes inherent vs residual risk, persists, and exports Markdown', () => {
+  const highRisk = scoreRiskEntry(
+    {
+      id: 'r1',
+      asset: 'Payment DB',
+      threat: 'SQL Injection',
+      owner: 'VP Eng',
+      cisaDomain: 5,
+      likelihood: 5,
+      impact: 5,
+      controlIds: ['waf-param', 'siem-edr'],
+      treatment: 'Mitigate',
+    },
+    8,
+  );
+  assert.equal(highRisk.inherentScore, 25);
+  assert.equal(highRisk.inherentTier, 'Critical');
+  assert.equal(highRisk.controlReductionPct, 43);
+  assert.equal(highRisk.residualScore, 14);
+  assert.equal(highRisk.exceedsAppetite, true);
+
+  const mem = new Map<string, string>();
+  const fakeStore = {
+    getItem: (k: string) => mem.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      mem.set(k, v);
+    },
+  };
+  saveRiskRegister(DEFAULT_RISK_REGISTER, fakeStore);
+  assert.ok(mem.has(RISK_REGISTER_STORAGE_KEY));
+  const reloaded = loadRiskRegister(fakeStore);
+  assert.equal(reloaded.length, DEFAULT_RISK_REGISTER.length);
+
+  const md = buildRiskRegisterMarkdown(reloaded, 8);
+  assert.match(md, /IT Risk Register & Control Gap Assessment/);
+  assert.match(md, /Core ERP & Financial Database/);
+});
+
+test('evidenceMapper covers 24 core controls across CISA D1-5, SOC 2, ISO 27001:2022, NIST CSF 2.0 and exports workpaper .md', () => {
+  assert.equal(EVIDENCE_CONTROLS.length, 24);
+  const domains = new Set(EVIDENCE_CONTROLS.map((c) => c.cisaDomain));
+  assert.deepEqual([...domains].sort(), [1, 2, 3, 4, 5]);
+  for (const c of EVIDENCE_CONTROLS) {
+    assert.ok(c.soc2.length >= 3);
+    assert.ok(c.iso27001.length >= 4);
+    assert.ok(c.nistCsf2.length >= 4);
+    assert.equal(c.todArtifacts.length, 2);
+    assert.equal(c.toeArtifacts.length, 2);
+  }
+  const st = createDefaultEvidenceState();
+  const sum = computeEvidenceSummary(EVIDENCE_CONTROLS, st);
+  assert.equal(sum.total, 24);
+  assert.equal(sum.effective + sum.partial + sum.gap, 24);
+  assert.equal(sum.todTotal, 48);
+  assert.equal(sum.toeTotal, 48);
+  const md = buildAuditWorkpaperMarkdown(EVIDENCE_CONTROLS, st);
+  assert.match(md, /IT Audit Evidence & Cross-Framework Control Workpaper/);
+  assert.match(md, /Test of Design \(ToD\)/);
+  assert.match(md, /Test of Operating Effectiveness \(ToE\)/);
+  assert.match(md, /EV-24/);
 });

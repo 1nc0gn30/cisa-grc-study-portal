@@ -63,6 +63,11 @@ import {
   type QuizAttempt,
   type QuizQuestion,
 } from './lib/cisaEngine';
+import { computeExamCountdownSeconds } from './lib/grcCrosswalk';
+import { DomainReadinessRadar } from './components/DomainReadinessRadar';
+import { EvidenceMapPanel } from './components/EvidenceMapPanel';
+import { GrcCrosswalkPanel } from './components/GrcCrosswalkPanel';
+import { RiskRegisterPanel } from './components/RiskRegisterPanel';
 
 const STRIPE_COFFEE_URL = 'https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X';
 const SOLANA_TIP_ADDRESS = 'GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK';
@@ -676,6 +681,9 @@ function Sidebar({
     { id: 'knowledge', label: 'Knowledge Base', icon: <BookMarked className="w-5 h-5" /> },
     { id: 'flashcards', label: 'Flashcards', icon: <BrainCircuit className="w-5 h-5" /> },
     { id: 'quiz', label: 'Exam Simulator', icon: <Award className="w-5 h-5" /> },
+    { id: 'crosswalk', label: 'GRC Crosswalk', icon: <ShieldCheck className="w-5 h-5" /> },
+    { id: 'evidence', label: 'Evidence Map', icon: <CheckSquare className="w-5 h-5" /> },
+    { id: 'riskregister', label: 'Risk Register', icon: <BarChart3 className="w-5 h-5" /> },
     { id: 'tools', label: 'GRC Tools', icon: <Activity className="w-5 h-5" /> },
     { id: 'ai', label: 'AI Assistant', icon: <MessageSquare className="w-5 h-5" /> },
   ];
@@ -779,12 +787,14 @@ function Sidebar({
 function Dashboard({
   setActiveTab,
   onStartDomainDrill,
+  onStartTimedExam,
   readinessScore,
   masteredCount,
   completedDaysCount,
   averageQuiz,
   attemptsCount,
   domainStats,
+  weakDomainIds,
   onExportJson,
   onImportJson,
   onExportMarkdown,
@@ -793,12 +803,14 @@ function Dashboard({
 }: {
   setActiveTab: (tab: string) => void;
   onStartDomainDrill: (focus: ExamFocusFilter) => void;
+  onStartTimedExam: () => void;
   readinessScore: number;
   masteredCount: number;
   completedDaysCount: number;
   averageQuiz: number;
   attemptsCount: number;
   domainStats: DomainStat[];
+  weakDomainIds: number[];
   onExportJson: () => void;
   onImportJson: (file: File) => void;
   onExportMarkdown: () => void;
@@ -832,11 +844,18 @@ function Dashboard({
             Drill Weak Domains
           </button>
           <button
-            onClick={() => onStartDomainDrill('all')}
+            onClick={onStartTimedExam}
+            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/50 text-amber-200 font-semibold text-sm hover:bg-amber-500/25 transition-colors inline-flex items-center gap-2"
+          >
+            <Clock className="w-4 h-4 text-amber-300" aria-hidden="true" />
+            Timed Exam
+          </button>
+          <button
+            onClick={() => setActiveTab('crosswalk')}
             className="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 font-medium text-sm hover:bg-slate-800 transition-colors inline-flex items-center gap-2"
           >
-            <Award className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-            Weighted Exam
+            <ShieldCheck className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+            GRC Crosswalk
           </button>
         </div>
       </header>
@@ -920,23 +939,29 @@ function Dashboard({
           </div>
         </section>
 
-        <section className="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between gap-5">
-          <div>
-            <h3 className="text-xl font-bold text-white mb-4">7-Day Final Sprint</h3>
-            <ul className="space-y-3 text-sm text-slate-300">
-              <li className="bg-slate-800/60 rounded-lg p-3">Day 1-2: 40 flashcards on your weakest domain, then 10 mixed quiz questions.</li>
-              <li className="bg-slate-800/60 rounded-lg p-3">Day 3-4: Review wrong quiz items and rewrite “why each distractor is wrong.”</li>
-              <li className="bg-slate-800/60 rounded-lg p-3">Day 5: Full weighted simulator in Exam Mode under timed pressure.</li>
-              <li className="bg-slate-800/60 rounded-lg p-3">Day 6: Domain 4 &amp; 5 continuity + security reinforcement (50% of exam).</li>
-              <li className="bg-slate-800/60 rounded-lg p-3">Day 7: Light recall and formula refresh (MTD = RTO + WRT, RACI, sampling).</li>
-            </ul>
-          </div>
-          <div className="border-t border-slate-800 pt-4 text-xs text-slate-400 flex items-center gap-2">
-            <Keyboard className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
-            <span>Pro tip: Use keys <kbd>1</kbd>–<kbd>4</kbd> &amp; <kbd>Enter</kbd> in Simulator, <kbd>Space</kbd> in Flashcards.</span>
-          </div>
-        </section>
+        <DomainReadinessRadar
+          domainStats={domainStats}
+          weakDomainIds={weakDomainIds}
+          onStartDomainDrill={onStartDomainDrill}
+        />
       </div>
+
+      <section className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <h3 className="text-xl font-bold text-white">7-Day Final Sprint &amp; Hotkeys</h3>
+          <div className="text-xs text-slate-400 flex items-center gap-2">
+            <Keyboard className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+            <span>Keys <kbd>1</kbd>–<kbd>4</kbd> &amp; <kbd>Enter</kbd> in Simulator, <kbd>Space</kbd> in Flashcards</span>
+          </div>
+        </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs text-slate-300">
+          <div className="bg-slate-800/60 rounded-lg p-3"><strong className="text-emerald-300 block mb-1">Day 1–2</strong>40 flashcards on weakest domain + 10 mixed questions.</div>
+          <div className="bg-slate-800/60 rounded-lg p-3"><strong className="text-emerald-300 block mb-1">Day 3–4</strong>Review missed items and rewrite why distractors fail.</div>
+          <div className="bg-slate-800/60 rounded-lg p-3"><strong className="text-emerald-300 block mb-1">Day 5</strong>Full weighted Timed Countdown exam under pressure.</div>
+          <div className="bg-slate-800/60 rounded-lg p-3"><strong className="text-emerald-300 block mb-1">Day 6</strong>Domain 4 &amp; 5 resilience + InfoSec sprint (50% weight).</div>
+          <div className="bg-slate-800/60 rounded-lg p-3"><strong className="text-emerald-300 block mb-1">Day 7</strong>Crosswalk &amp; formula refresh (MTD = RTO + WRT, RACI).</div>
+        </div>
+      </section>
 
       <section className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
         <div>
@@ -1423,12 +1448,14 @@ function ExamSimulator({
   onComplete,
   weakDomainIds,
   initialFocus,
+  initialTimedPreset,
   onClearInitialFocus,
   onExportMarkdown,
 }: {
   onComplete: (attempt: QuizAttempt) => void;
   weakDomainIds: number[];
   initialFocus: ExamFocusFilter | null;
+  initialTimedPreset?: boolean;
   onClearInitialFocus: () => void;
   onExportMarkdown: () => void;
 }) {
@@ -1436,7 +1463,9 @@ function ExamSimulator({
   const [questionCount, setQuestionCount] = useState<number>(20);
   const [focusFilter, setFocusFilter] = useState<ExamFocusFilter>('all');
   const [practiceMode, setPracticeMode] = useState<'exam' | 'study'>('study');
-  const [timingMode, setTimingMode] = useState<'standard' | 'perQuestion'>('standard');
+  const [timingMode, setTimingMode] = useState<'countdown' | 'standard' | 'perQuestion'>('countdown');
+  const [countdownPreset, setCountdownPreset] = useState<'official' | '15m' | '30m' | '60m'>('official');
+  const [examCountdownRemaining, setExamCountdownRemaining] = useState<number>(20 * 96);
   const [secondsPerQuestion, setSecondsPerQuestion] = useState<number>(90);
   const [examQuestions, setExamQuestions] = useState<QuizQuestion[]>([]);
   const [currentQuestion, setCurrentQuestion] = useState(0);
@@ -1448,9 +1477,17 @@ function ExamSimulator({
   const [perQuestionRemaining, setPerQuestionRemaining] = useState(secondsPerQuestion);
 
   const startExamWith = useCallback(
-    (overrideFocus?: ExamFocusFilter, overrideCount?: number) => {
+    (
+      overrideFocus?: ExamFocusFilter,
+      overrideCount?: number,
+      overrideTiming?: 'countdown' | 'standard' | 'perQuestion',
+      overridePractice?: 'exam' | 'study',
+    ) => {
       const activeFocus = overrideFocus ?? focusFilter;
       const requestedCount = overrideCount ?? questionCount;
+      const activeTiming = overrideTiming ?? timingMode;
+      if (overrideTiming) setTimingMode(overrideTiming);
+      if (overridePractice) setPracticeMode(overridePractice);
       const set = buildWeightedExamSet(QUESTION_BANK, requestedCount, activeFocus, weakDomainIds);
       setFocusFilter(activeFocus);
       setExamQuestions(set);
@@ -1461,17 +1498,25 @@ function ExamSimulator({
       setShowResults(false);
       setStarted(true);
       setPerQuestionRemaining(secondsPerQuestion);
+      if (activeTiming === 'countdown') {
+        setExamCountdownRemaining(computeExamCountdownSeconds(set.length, countdownPreset));
+      }
     },
-    [focusFilter, questionCount, secondsPerQuestion, weakDomainIds],
+    [countdownPreset, focusFilter, questionCount, secondsPerQuestion, timingMode, weakDomainIds],
   );
 
   useEffect(() => {
+    if (initialTimedPreset) {
+      startExamWith('all', 20, 'countdown', 'exam');
+      onClearInitialFocus();
+      return;
+    }
     if (initialFocus !== null) {
       setFocusFilter(initialFocus);
       startExamWith(initialFocus, initialFocus === 'all' ? 30 : 15);
       onClearInitialFocus();
     }
-  }, [initialFocus, onClearInitialFocus, startExamWith]);
+  }, [initialFocus, initialTimedPreset, onClearInitialFocus, startExamWith]);
 
   const score = useMemo(() => {
     return examQuestions.reduce((acc, q, idx) => acc + (answers[idx] === q.answer ? 1 : 0), 0);
@@ -1510,6 +1555,16 @@ function ExamSimulator({
     const timer = window.setInterval(() => setTimeElapsed((prev) => prev + 1), 1000);
     return () => window.clearInterval(timer);
   }, [started, showResults]);
+
+  useEffect(() => {
+    if (!started || showResults || timingMode !== 'countdown') return;
+    if (examCountdownRemaining <= 0) {
+      finishExam();
+      return;
+    }
+    const timer = window.setTimeout(() => setExamCountdownRemaining((prev) => prev - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [started, showResults, timingMode, examCountdownRemaining, finishExam]);
 
   useEffect(() => {
     if (!started || showResults || timingMode !== 'perQuestion') return;
@@ -1696,6 +1751,16 @@ function ExamSimulator({
             <p className="font-mono text-xs uppercase tracking-wider text-slate-400 mb-2">Timing Mode</p>
             <div className="flex flex-wrap gap-2">
               <button
+                onClick={() => setTimingMode('countdown')}
+                className={`min-h-[44px] px-4 py-2 rounded-xl border text-sm font-medium transition-colors ${
+                  timingMode === 'countdown'
+                    ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                    : 'bg-slate-950 border-slate-700 text-slate-300 hover:bg-slate-800'
+                }`}
+              >
+                Exam Countdown Clock
+              </button>
+              <button
                 onClick={() => setTimingMode('standard')}
                 className={`min-h-[44px] px-4 py-2 rounded-xl border text-sm font-medium transition-colors ${
                   timingMode === 'standard'
@@ -1717,6 +1782,34 @@ function ExamSimulator({
               </button>
             </div>
           </div>
+
+          {timingMode === 'countdown' && (
+            <div>
+              <p className="font-mono text-xs uppercase tracking-wider text-slate-400 mb-2">Countdown Duration</p>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ['official', `Official ISACA Pace (${Math.round((Math.min(questionCount, availableCount) * 96) / 60)}m)`],
+                    ['15m', '15 min Sprint'],
+                    ['30m', '30 min Block'],
+                    ['60m', '60 min Mock'],
+                  ] as const
+                ).map(([presetId, label]) => (
+                  <button
+                    key={presetId}
+                    onClick={() => setCountdownPreset(presetId)}
+                    className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-medium transition-colors ${
+                      countdownPreset === presetId
+                        ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                        : 'bg-slate-950 border-slate-700 text-slate-300 hover:bg-slate-800'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {timingMode === 'perQuestion' && (
             <div>
@@ -1811,17 +1904,34 @@ function ExamSimulator({
 
         <div className="grid lg:grid-cols-2 gap-5">
           <section className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-            <h4 className="text-xl font-bold text-white mb-4">Domain Breakdown</h4>
+            <h4 className="text-xl font-bold text-white mb-4">Domain Breakdown Scorecard</h4>
             <div className="space-y-3">
-              {weakDomains.map((domain) => (
+              {weakDomains.map((domain) => {
+                const dScale = estimateCisaScaledScore(domain.score);
+                return (
                 <div key={domain.id} className="bg-slate-800/70 rounded-xl p-3.5">
-                  <div className="flex items-center justify-between text-sm mb-2 gap-2">
-                    <span className="text-slate-200 font-medium">Domain {domain.id} ({domain.count} Q)</span>
+                  <div className="flex items-center justify-between text-sm mb-2 gap-2 flex-wrap">
+                    <span className="text-slate-200 font-medium">
+                      D{domain.id} ({domain.count} Q · {domainById(domain.id).weight}% wt)
+                    </span>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-slate-100">{domain.score}%</span>
+                      <span className="font-mono text-xs text-slate-300">
+                        {domain.score}% · ~{dScale.scaled}/800
+                      </span>
+                      <span
+                        className={`font-mono text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
+                          domain.score >= 70
+                            ? 'bg-emerald-500/20 text-emerald-300'
+                            : domain.score >= 50
+                              ? 'bg-amber-500/20 text-amber-300'
+                              : 'bg-rose-500/20 text-rose-300'
+                        }`}
+                      >
+                        {domain.score >= 70 ? 'Pass' : domain.score >= 50 ? 'Borderline' : 'Drill'}
+                      </span>
                       <button
                         onClick={() => startExamWith(domain.id as ExamFocusFilter, 10)}
-                        className="min-h-[32px] px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-emerald-300 hover:bg-slate-800"
+                        className="min-h-[36px] px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-emerald-300 hover:bg-slate-800"
                       >
                         Drill
                       </button>
@@ -1832,7 +1942,8 @@ function ExamSimulator({
                   </div>
                   <p className="text-xs text-slate-400 mt-2">{domain.title}</p>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </section>
 
@@ -1894,13 +2005,28 @@ function ExamSimulator({
             <div className="h-full bg-emerald-400 transition-all" style={{ width: `${progress}%` }} />
           </div>
         </div>
-        <div className="flex items-center gap-4">
-          <div className="font-mono text-slate-200 text-sm flex items-center gap-2">
-            <Clock className="w-4 h-4 text-emerald-400" aria-hidden="true" /> {formatTime(timeElapsed)}
+        <div className="flex items-center gap-3 flex-wrap">
+          {timingMode === 'countdown' && (
+            <div
+              className={`font-mono text-sm font-bold px-3 py-1.5 rounded-lg border flex items-center gap-1.5 ${
+                examCountdownRemaining <= 120
+                  ? 'bg-rose-500/15 border-rose-400 text-rose-200'
+                  : examCountdownRemaining <= 300
+                    ? 'bg-amber-500/15 border-amber-400 text-amber-200'
+                    : 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200'
+              }`}
+              aria-live="off"
+            >
+              <Clock className="w-4 h-4" aria-hidden="true" />
+              {formatTime(examCountdownRemaining)} left
+            </div>
+          )}
+          <div className="font-mono text-slate-300 text-sm flex items-center gap-1.5">
+            <Clock className="w-4 h-4 text-slate-400" aria-hidden="true" /> {formatTime(timeElapsed)}
           </div>
           {timingMode === 'perQuestion' && (
             <div className={`font-mono text-sm font-semibold ${perQuestionRemaining <= 15 ? 'text-rose-300' : 'text-amber-300'}`}>
-              {formatTime(perQuestionRemaining)} left
+              {formatTime(perQuestionRemaining)} / Q
             </div>
           )}
         </div>
@@ -2835,7 +2961,12 @@ export default function App() {
     const storedTheme = localStorage.getItem('theme_mode') as ThemeMode | null;
     return storedTheme === 'light' ? 'light' : 'dark';
   });
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState(() => {
+    if (typeof window === 'undefined') return 'dashboard';
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    const valid = ['dashboard', 'thirtyday', 'knowledge', 'flashcards', 'quiz', 'crosswalk', 'evidence', 'riskregister', 'tools', 'ai'];
+    return tab && valid.includes(tab) ? tab : 'dashboard';
+  });
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [mastered, setMastered] = useState<Set<number>>(() => new Set(initialProgress.masteredIds));
   const [reviewQueue, setReviewQueue] = useState<Set<number>>(() => new Set(initialProgress.reviewQueueIds));
@@ -2843,6 +2974,7 @@ export default function App() {
   const [completedDays, setCompletedDays] = useState<Set<number>>(() => new Set(initialProgress.completedDays));
   const [blockCompletion, setBlockCompletion] = useState<Record<number, boolean[]>>(() => initialProgress.blockCompletion);
   const [pendingExamFocus, setPendingExamFocus] = useState<ExamFocusFilter | null>(null);
+  const [pendingTimedExam, setPendingTimedExam] = useState(false);
   const [importStatus, setImportStatus] = useState('');
 
   // Auto-persist study state to localStorage on every update
@@ -2889,7 +3021,14 @@ export default function App() {
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
   const handleStartDomainDrill = (focus: ExamFocusFilter) => {
+    setPendingTimedExam(false);
     setPendingExamFocus(focus);
+    setActiveTab('quiz');
+  };
+
+  const handleStartTimedExam = () => {
+    setPendingExamFocus(null);
+    setPendingTimedExam(true);
     setActiveTab('quiz');
   };
 
@@ -2998,18 +3137,20 @@ export default function App() {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 md:p-8 lg:p-10">
+        <main className="flex-1 p-4 sm:p-6 md:p-8 lg:p-10 pb-24 md:pb-10">
           <div className="max-w-6xl mx-auto pb-8">
             {activeTab === 'dashboard' && (
               <Dashboard
                 setActiveTab={setActiveTab}
                 onStartDomainDrill={handleStartDomainDrill}
+                onStartTimedExam={handleStartTimedExam}
                 readinessScore={readinessScore}
                 masteredCount={mastered.size}
                 completedDaysCount={completedDays.size}
                 averageQuiz={averageQuiz}
                 attemptsCount={attempts.length}
                 domainStats={domainStats}
+                weakDomainIds={weakDomainIds}
                 onExportJson={handleExportJson}
                 onImportJson={handleImportJson}
                 onExportMarkdown={handleExportMarkdown}
@@ -3039,15 +3180,50 @@ export default function App() {
                 onComplete={(attempt) => setAttempts((prev) => [...prev, attempt])}
                 weakDomainIds={weakDomainIds}
                 initialFocus={pendingExamFocus}
-                onClearInitialFocus={() => setPendingExamFocus(null)}
+                initialTimedPreset={pendingTimedExam}
+                onClearInitialFocus={() => {
+                  setPendingExamFocus(null);
+                  setPendingTimedExam(false);
+                }}
                 onExportMarkdown={handleExportMarkdown}
               />
             )}
+            {activeTab === 'crosswalk' && <GrcCrosswalkPanel />}
+            {activeTab === 'evidence' && <EvidenceMapPanel />}
+            {activeTab === 'riskregister' && <RiskRegisterPanel />}
             {activeTab === 'tools' && <GrcTools />}
             {activeTab === 'ai' && <AiStudyAssistant />}
             <PortalFooter />
           </div>
         </main>
+
+        {/* Mobile Bottom Navigation Bar (Pixel 10 390px 1-tap ergonomics) */}
+        <nav
+          aria-label="Mobile quick navigation"
+          className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur border-t border-slate-800 px-1.5 py-1.5 grid grid-cols-5 gap-1 no-print"
+        >
+          {[
+            { id: 'dashboard', label: 'Home', icon: <LayoutDashboard className="w-4 h-4" /> },
+            { id: 'quiz', label: 'Exam', icon: <Award className="w-4 h-4" /> },
+            { id: 'riskregister', label: 'Risks', icon: <BarChart3 className="w-4 h-4" /> },
+            { id: 'crosswalk', label: 'Crosswalk', icon: <ShieldCheck className="w-4 h-4" /> },
+            { id: 'tools', label: 'Tools', icon: <Activity className="w-4 h-4" /> },
+          ].map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id)}
+              aria-current={activeTab === item.id ? 'page' : undefined}
+              className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium transition-colors ${
+                activeTab === item.id
+                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/35'
+                  : 'text-slate-400 hover:text-white border border-transparent'
+              }`}
+            >
+              <span aria-hidden="true">{item.icon}</span>
+              <span className="truncate max-w-full px-0.5">{item.label}</span>
+            </button>
+          ))}
+        </nav>
       </div>
     </div>
   );

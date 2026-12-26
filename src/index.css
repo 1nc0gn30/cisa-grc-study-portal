@@ -139,6 +139,18 @@ kbd {
   background-color: rgba(16, 185, 129, 0.14) !important;
 }
 
+.theme-light .fill-slate-200 {
+  fill: #0f172a !important;
+}
+
+.theme-light .fill-emerald-300 {
+  fill: #047857 !important;
+}
+
+.theme-light .fill-amber-300 {
+  fill: #b45309 !important;
+}
+
 @media print {
   aside,
   header,

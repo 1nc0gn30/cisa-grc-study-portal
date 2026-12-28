@@ -1,0 +1,34 @@
+# CISA & GRC Exam Study Portal — Free 5-Domain Practice & Readiness Lab
+
+> Free, 100% open-access CISA certification and GRC exam preparation workstation featuring a weighted 5-domain exam simulator (135+ questions), unofficial 200–800 scaled score estimator (450 pass threshold), adaptive flashcards, a 30-day master study plan, inherent/residual risk calculator, and GRC framework crosswalk. Runs locally in the browser with zero paywalls or required sign-ups.
+> Author: Neal Frazier (Neal Frazier Tech • NullAI Platform)
+> Canonical URL: https://cisa-grc-study-portal.nealfrazier.tech/
+> GitHub: https://github.com/1nc0gn30/cisa-grc-study-portal
+
+## Official ISACA CISA 5-Domain Coverage & Weighting
+- **Domain 1 (21%)**: Information Systems Auditing Process
+- **Domain 2 (17%)**: Governance and Management of IT
+- **Domain 3 (12%)**: Information Systems Acquisition, Development, and Implementation
+- **Domain 4 (23%)**: Information Systems Operations and Business Resilience
+- **Domain 5 (27%)**: Protection of Information Assets
+
+## Core Workstation Modules (100% Client-Side)
+- **Pass-Plan Dashboard**: Readiness Index, unofficial CISA 200–800 scaled score estimator, domain-weighted accuracy gap analysis, and one-click Weak-Domain Drills.
+- **Weighted Exam Simulator (135+ Questions)**: Official 5-domain weighting, Exam Mode and Study Mode, per-question and full-session timers, question flagging (`F`), and full keyboard navigation (`1–4`, `Enter`/`ArrowRight`, `ArrowLeft`).
+- **Adaptive Flashcards**: Filterable by domain or Review Queue Only with keyboard shortcuts (`Space` flip, `M` mastered, `R` needs review).
+- **30-Day CISA Study Master Plan**: 30 daily modules broken into four persisted 15-minute focus blocks per day.
+- **GRC & Audit Calculators**: Inherent vs. residual risk calculator, study-hour allocator, control type classifier, and GRC framework crosswalk.
+- **Local-First Backup & Exports**: All mastery telemetry, quiz history, flashcards, and study checkboxes are saved in browser `localStorage` with JSON backup export/import and Markdown (`.md`) Weak-Area Action Sheet download.
+
+## Machine-Readable Endpoints
+- [CISA Study Portal](https://cisa-grc-study-portal.nealfrazier.tech/)
+- [LLMs Index](https://cisa-grc-study-portal.nealfrazier.tech/llms.txt)
+- [Sitemap](https://cisa-grc-study-portal.nealfrazier.tech/sitemap.xml)
+- [Robots](https://cisa-grc-study-portal.nealfrazier.tech/robots.txt)
+
+## Ecosystem & Optional Support
+- Engineered by Neal Frazier Tech (@1nc0gn30) • NullAI Platform
+- Free Learning Network: https://www.nealfrazier.tech/learn
+- Main Hub: https://www.nealfrazier.tech/ | NullAI: https://nullai.tech/ | Zoth Studio: https://zoth.tech/
+- Buy Us a Coffee (Optional): https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X
+- Solana Tip (Optional): GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK
